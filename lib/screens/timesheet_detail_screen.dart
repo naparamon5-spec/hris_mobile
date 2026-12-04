@@ -68,6 +68,11 @@ class _DayRow extends StatelessWidget {
         r.contains('awol');
   }
 
+  // Approved Leave / Approved UT (ABS / AUT — no leave credits) show their
+  // leave hours in red.
+  bool get _unpaidLeave => RegExp(r'approved (leave|ut)', caseSensitive: false)
+      .hasMatch('${day.leaveType} ${day.remarks}');
+
   @override
   Widget build(BuildContext context) {
     final hasTime = day.timeIn.isNotEmpty || day.timeOut.isNotEmpty;
@@ -153,15 +158,19 @@ class _DayRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text('${TimesheetDetailScreen._h(day.leaveHrs)} hrs',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w900,
-                        color: AppColors.ink)),
-                const Text('Leave',
+                        color: _unpaidLeave
+                            ? AppColors.brandRed
+                            : AppColors.ink)),
+                Text('Leave',
                     style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.inkSoft)),
+                        color: _unpaidLeave
+                            ? AppColors.brandRed
+                            : AppColors.inkSoft)),
               ],
             )
           else

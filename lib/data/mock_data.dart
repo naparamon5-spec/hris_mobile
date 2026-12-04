@@ -210,10 +210,14 @@ class TimesheetDay {
     required this.leaveHrs,
     required this.totalHrs,
     required this.remarks,
+    this.leaveType = '',
   });
 
   final String date;
   final String dayType;
+  // The approved leave covering this day, e.g. "Approved Leave",
+  // "Approved UT (AM/PM)", "Vacation Leave" ('' when none).
+  final String leaveType;
   final String timeIn;
   final String timeOut;
   final double basicHrs;
@@ -236,6 +240,7 @@ class TimesheetDay {
     leaveHrs: (j['leave_hrs'] as num?)?.toDouble() ?? 0,
     totalHrs: (j['total_hrs'] as num?)?.toDouble() ?? 0,
     remarks: (j['remarks'] ?? '') as String,
+    leaveType: (j['leave_type'] ?? '') as String,
   );
 }
 
