@@ -146,6 +146,24 @@ class _DayRow extends StatelessWidget {
                     fontSize: 14.5,
                     fontWeight: FontWeight.w900,
                     color: AppColors.inkFaint))
+          // A leave day with nothing worked (e.g. Approved Leave on a Special
+          // Holiday) shows its leave hours, labelled "Leave", not "0 hrs".
+          else if (day.totalHrs == 0 && day.leaveHrs > 0)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text('${TimesheetDetailScreen._h(day.leaveHrs)} hrs',
+                    style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.ink)),
+                const Text('Leave',
+                    style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.inkSoft)),
+              ],
+            )
           else
             Text('${TimesheetDetailScreen._h(day.totalHrs)} hrs',
                 style: TextStyle(
