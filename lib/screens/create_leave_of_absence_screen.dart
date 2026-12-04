@@ -315,11 +315,23 @@ class _CreateLeaveOfAbsenceScreenState
     super.dispose();
   }
 
+  /// Applied minutes, the same as the server stores them (hris_server
+  /// legacyHours): the daily From–To time, less a 1-hour lunch when it covers
+  /// 12–1 PM, times the number of days. 8:00 AM–6:00 PM over 3 days is
+  /// 9h × 3 = 27h — not the 57h clock span from the first morning to the last
+  /// evening.
   int get _appliedMinutes {
-    var mins = _to.difference(_from).inMinutes;
-    if (mins < 0) mins = 0;
-    if (mins >= 300) mins -= 60; // 1-hour break on spans of 5h+
-    return mins;
+    final diff = _to.difference(_from);
+    if (diff.isNegative) return 0;
+    const dayMins = 24 * 60;
+    final total = diff.inMinutes;
+    final days = total ~/ dayMins + 1;
+    var perDay = total % dayMins;
+    final h1 = _from.hour == 0 ? 24 : _from.hour;
+    final h2 = _to.hour == 0 ? 24 : _to.hour;
+    if (h1 <= 12 && h2 >= 13) perDay -= 60;
+    if (perDay < 0) perDay = 0;
+    return perDay * days;
   }
 
   String get _appliedHours =>
