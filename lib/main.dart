@@ -148,7 +148,9 @@ class _HrisAppState extends State<HrisApp> with WidgetsBindingObserver {
   static const _handledActionTokenKey = 'handled_email_action_token';
   StreamSubscription<Uri>? _linkSub;
   bool _awaitingFirstLink = true;
-  final _seenLinks = <String>{};
+  final _recentLinks = <String>{};
+  // The session check running since the app came back to the front, if any.
+  Future<void>? _sessionCheck;
 
   @override
   void initState() {
@@ -172,15 +174,23 @@ class _HrisAppState extends State<HrisApp> with WidgetsBindingObserver {
     final isFirstLink = _awaitingFirstLink;
     _awaitingFirstLink = false;
     // iOS can deliver the same link twice (scene and app delegate): act once.
-    if (!_seenLinks.add(uri.toString())) return;
+    // Only for a moment — tapping the email's button again must work again.
+    final key = uri.toString();
+    if (!_recentLinks.add(key)) return;
+    Timer(const Duration(seconds: 3), () => _recentLinks.remove(key));
 
     // Approve / Disapprove link from an approval email.
     final actionToken = EmailActionLinks.tokenFrom(uri);
     if (actionToken != null) {
-      // Same Android relaunch redelivery as reset links below.
-      if (isFirstLink && await _markHandled(actionToken, _handledActionTokenKey)) return;
+      // Same Android relaunch redelivery as reset links below. Only a decided
+      // link is skipped: after a cancel, this may be a new tap on the email.
+      if (isFirstLink && await _wasHandled(actionToken, _handledActionTokenKey)) {
+        return;
+      }
       await SplashScreen.routed;
-      await EmailActionLinks.handle(actionToken, hrisNavigatorKey);
+      await _foregroundSettled();
+      await EmailActionLinks.handle(actionToken, hrisNavigatorKey,
+          onDecided: () => _remember(actionToken, _handledActionTokenKey));
       return;
     }
 
@@ -189,9 +199,11 @@ class _HrisAppState extends State<HrisApp> with WidgetsBindingObserver {
 
     // Android redelivers the launch link when the app is reopened from recents,
     // which would bring the reset screen back every time.
-    if (isFirstLink && await _markHandled(link.token, _handledResetTokenKey)) return;
+    if (isFirstLink && await _wasHandled(link.token, _handledResetTokenKey)) return;
+    if (isFirstLink) await _remember(link.token, _handledResetTokenKey);
 
     await SplashScreen.routed;
+    await _foregroundSettled();
     final tenantId = link.tenantId;
     final company = tenantId != null
         ? await TenantCache.instance.findById(tenantId)
@@ -208,14 +220,31 @@ class _HrisAppState extends State<HrisApp> with WidgetsBindingObserver {
     );
   }
 
-  /// Records [token] as opened under [key]; true if it had already been.
-  Future<bool> _markHandled(String token, String key) async {
-    const storage = FlutterSecureStorage();
+  /// Waits until the app is in front and its return-to-app session check is
+  /// over. That check can replace every screen with the login page, which
+  /// would take a prompt opened by a link away with it.
+  Future<void> _foregroundSettled() async {
+    for (var i = 0; i < 100; i++) {
+      final s = WidgetsBinding.instance.lifecycleState;
+      if (s == null || s == AppLifecycleState.resumed) break;
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    await _sessionCheck;
+  }
+
+  /// Whether [token] was the last one remembered under [key].
+  Future<bool> _wasHandled(String token, String key) async {
     try {
-      if (await storage.read(key: key) == token) return true;
-      await storage.write(key: key, value: token);
+      return await const FlutterSecureStorage().read(key: key) == token;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _remember(String token, String key) async {
+    try {
+      await const FlutterSecureStorage().write(key: key, value: token);
     } catch (_) {}
-    return false;
   }
 
   @override
@@ -260,12 +289,12 @@ class _HrisAppState extends State<HrisApp> with WidgetsBindingObserver {
       if (!wallAway.isNegative && wallAway < _revalidateAfter) {
         // Looks like a short absence: no loading cover, but still confirm it
         // on the uptime clock (catches a clock set back while away).
-        Uptime.awaySince(since, sinceElapsed).then((away) {
-          if (away >= _revalidateAfter && mounted) _coverWhile(check);
+        _sessionCheck = Uptime.awaySince(since, sinceElapsed).then((away) async {
+          if (away >= _revalidateAfter && mounted) await _coverWhile(check);
         });
         return;
       }
-      _coverWhile(check);
+      _sessionCheck = _coverWhile(check);
     }
   }
 

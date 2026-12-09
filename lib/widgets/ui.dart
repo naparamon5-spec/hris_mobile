@@ -1371,10 +1371,12 @@ Future<bool> showConfirmDialog(
   String confirmLabel = 'Confirm',
   String cancelLabel = 'No',
   bool destructive = false,
+  RouteSettings? routeSettings,
 }) async {
   final accent = destructive ? AppColors.brandRed : AppColors.brandRed;
   final ok = await showDialog<bool>(
     context: context,
+    routeSettings: routeSettings,
     builder: (ctx) => AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Text(title,

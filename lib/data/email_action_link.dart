@@ -59,9 +59,14 @@ class EmailActionLinks {
     _pending = null;
   }
 
+  static const _promptRoute = 'email-action-prompt';
+
   /// Records the decision for [token] and opens the request. [nav] is the
-  /// app's root navigator (ready — the splash has routed).
-  static Future<void> handle(String token, GlobalKey<NavigatorState> nav) async {
+  /// app's root navigator (ready — the splash has routed). [onDecided] runs
+  /// once the server has answered for good (recorded, or already decided), not
+  /// when the user cancels or the network fails.
+  static Future<void> handle(String token, GlobalKey<NavigatorState> nav,
+      {VoidCallback? onDecided}) async {
     _nav = nav;
     final context = nav.currentContext;
     if (context == null) return;
@@ -74,9 +79,12 @@ class EmailActionLinks {
           isSuccess: false, title: 'Not done');
       return;
     }
+    // A prompt left open by an earlier tap gives way to this one.
+    nav.currentState?.popUntil((r) => r.settings.name != _promptRoute);
     final approve = action == 'approve';
     final confirmed = await showConfirmDialog(
       context,
+      routeSettings: const RouteSettings(name: _promptRoute),
       title: approve ? 'Approve this request?' : 'Disapprove this request?',
       message: approve
           ? 'This approves the request from your approval email. It cannot be undone.'
@@ -95,6 +103,8 @@ class EmailActionLinks {
       result = await HrisApi.instance.emailAction(token);
     } on ApiException catch (e) {
       hideLoadingOverlay();
+      // 400 / 409: the link is used up, so asking again can't help.
+      if (e.statusCode == 400 || e.statusCode == 409) onDecided?.call();
       final ctx = nav.currentContext;
       if (ctx != null && ctx.mounted) {
         await showToast(ctx, e.message, isSuccess: false, title: 'Not done');
@@ -110,6 +120,7 @@ class EmailActionLinks {
       return;
     }
     hideLoadingOverlay();
+    onDecided?.call();
 
     final type = '${result['type'] ?? ''}';
     final id = '${result['id'] ?? ''}';
