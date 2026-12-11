@@ -1428,6 +1428,68 @@ Future<bool> showConfirmDialog(
   return ok == true;
 }
 
+/// A notice dialog (red "!" icon, title, message, one OK button) for a rule
+/// that stops an action, e.g. a leave that can't be filed as one.
+Future<void> showNoticeDialog(
+  BuildContext context, {
+  required String title,
+  required String message,
+  String okLabel = 'OK',
+}) {
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      contentPadding: const EdgeInsets.fromLTRB(24, 28, 24, 8),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: AppColors.brandRed.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.priority_high_rounded,
+                color: AppColors.brandRed, size: 34),
+          ),
+          const SizedBox(height: 16),
+          Text(title,
+              textAlign: TextAlign.center,
+              style:
+                  const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+          const SizedBox(height: 8),
+          Text(message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  fontSize: 14, color: AppColors.inkSoft, height: 1.4)),
+        ],
+      ),
+      actionsPadding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+      actions: [
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: () => Navigator.pop(ctx),
+            style: ElevatedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(vertical: 13),
+              backgroundColor: AppColors.brandRed,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
+            ),
+            child: Text(okLabel,
+                style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    color: Colors.white)),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 /// A success confirmation dialog (green check, title, message, one OK button),
 /// for results the user should clearly see — e.g. saved changes.
 Future<void> showSuccessDialog(

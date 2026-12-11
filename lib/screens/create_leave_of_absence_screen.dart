@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/api_client.dart';
 import '../data/hris_api.dart';
+import '../data/leave_rules.dart';
 import '../theme/app_colors.dart';
 import '../widgets/ui.dart';
 
@@ -406,6 +407,13 @@ class _CreateLeaveOfAbsenceScreenState
     // The invalid range is already flagged inline (red fields), so just block
     // the submit quietly — no sliding toast.
     if (_invalidRange) return;
+    // No leave across a weekend (Fri + Mon = 2 leaves).
+    final problem = leaveRangeProblem(_from, _to);
+    if (problem != null) {
+      await showNoticeDialog(context,
+          title: problem.title, message: problem.message);
+      return;
+    }
     setState(() => _submitting = true);
     showLoadingOverlay(context);
     try {
@@ -517,6 +525,27 @@ class _CreateLeaveOfAbsenceScreenState
                   ],
                 ),
               ],
+              const SizedBox(height: 8),
+              // Same rule the server enforces; Submit explains it in a dialog.
+              const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.info_outline_rounded,
+                      size: 15, color: AppColors.inkFaint),
+                  SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Note: A leave can\'t include a weekend. For example, '
+                      'Friday and Monday are filed as two separate leaves.',
+                      style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.inkSoft,
+                          fontWeight: FontWeight.w500,
+                          height: 1.35),
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 12),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
