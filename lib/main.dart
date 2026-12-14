@@ -388,9 +388,14 @@ class _HrisAppState extends State<HrisApp> with WidgetsBindingObserver {
           // blurs and covers ANY screen in the app, not just the home shell.
           builder: (context, child) => Stack(
             children: [
-              LoadingOverlay(
-                key: loadingOverlayKey,
-                child: child ?? const SizedBox.shrink(),
+              // Follow the phone's text size, but cap it so very large
+              // settings can't push labels and buttons out of their rows.
+              MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.2,
+                child: LoadingOverlay(
+                  key: loadingOverlayKey,
+                  child: child ?? const SizedBox.shrink(),
+                ),
               ),
               if (_obscured)
                 Positioned.fill(

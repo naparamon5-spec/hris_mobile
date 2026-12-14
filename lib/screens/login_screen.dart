@@ -362,12 +362,14 @@ class _LoginScreenState extends State<LoginScreen> {
                           // ---- Helper links (password flow only) ----
                           if (!showBiometric) ...[
                             // Forgot password on the left, examination on the
-                            // right; each shrinks on narrow phones.
+                            // right; each stays on one line and shrinks a
+                            // little on narrow phones instead of wrapping.
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Flexible(
-                                  child: _linkButton(
+                                  flex: 11,
+                                  child: _fitLeft(_linkButton(
                                     icon: Icons.lock_outline_rounded,
                                     label: 'Forgot your password?',
                                     color: AppColors.inkSoft,
@@ -378,18 +380,19 @@ class _LoginScreenState extends State<LoginScreen> {
                                         ),
                                       ),
                                     ),
-                                  ),
+                                  )),
                                 ),
                                 const SizedBox(width: 8),
                                 Flexible(
-                                  child: _linkButton(
+                                  flex: 9,
+                                  child: _fitRight(_linkButton(
                                     icon: Icons.assignment_outlined,
                                     label: 'For examination?',
                                     color: widget.company.color,
                                     // Examination flow is hidden until the
                                     // backend is ready (see ExaminationScreen).
                                     onTap: () {},
-                                  ),
+                                  )),
                                 ),
                               ],
                             ),
@@ -700,6 +703,13 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  // One line at its normal size when it fits; scaled down (never wrapped)
+  // when the phone is narrow or the text size is large.
+  Widget _fitLeft(Widget w) => FittedBox(
+      fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: w);
+  Widget _fitRight(Widget w) => FittedBox(
+      fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: w);
+
   Widget _linkButton({
     required IconData icon,
     required String label,
@@ -709,7 +719,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return TextButton.icon(
       onPressed: onTap,
       icon: Icon(icon, size: 15, color: color),
-      label: Text(label),
+      label: Text(label, maxLines: 1, softWrap: false),
       style: TextButton.styleFrom(
         foregroundColor: color,
         minimumSize: const Size(0, 36),

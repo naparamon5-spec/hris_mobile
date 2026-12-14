@@ -42,7 +42,9 @@ class TimesheetDetailScreen extends StatelessWidget {
             );
           }
           return ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            // Last row clears the home indicator on phones without a button.
+            padding: EdgeInsets.fromLTRB(
+                16, 12, 16, 24 + MediaQuery.paddingOf(context).bottom),
             itemCount: ts.days.length,
             separatorBuilder: (_, _) => const SizedBox(height: 8),
             itemBuilder: (_, i) => _DayRow(day: ts.days[i]),
