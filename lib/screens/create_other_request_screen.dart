@@ -217,6 +217,10 @@ class _CreateOtherRequestScreenState extends State<CreateOtherRequestScreen> {
 
   String? _radioValue(_FieldDef f) => _radios[f.key] ?? f.defaultValue;
 
+  // Radio and dropdown picks live in _radios; everything else is typed text.
+  bool _isChoice(_FieldDef f) =>
+      f.kind == _FieldKind.radio || f.kind == _FieldKind.dropdown;
+
   // Info banner only when there are starred text fields (matches the web).
   bool get _hasRequired =>
       _fields.any((f) => f.required && f.kind != _FieldKind.radio);
@@ -328,7 +332,7 @@ class _CreateOtherRequestScreenState extends State<CreateOtherRequestScreen> {
     if (_submitting) return;
     for (final f in _fields) {
       if (!f.required) continue;
-      final empty = f.kind == _FieldKind.radio
+      final empty = _isChoice(f)
           ? _radioValue(f) == null
           : _ctrl(f.key).text.trim().isEmpty;
       if (empty) {
@@ -393,7 +397,7 @@ class _CreateOtherRequestScreenState extends State<CreateOtherRequestScreen> {
       final payload = <String, dynamic>{'request_type': _type.code};
       for (final f in _fields) {
         payload[f.key] =
-            f.kind == _FieldKind.radio ? _radioValue(f) : _ctrl(f.key).text.trim();
+            _isChoice(f) ? _radioValue(f) : _ctrl(f.key).text.trim();
       }
       if (_eppCash) payload['items'] = items;
       await HrisApi.instance.createRequest('other', payload);
@@ -728,30 +732,33 @@ class _CreateOtherRequestScreenState extends State<CreateOtherRequestScreen> {
         children: [
           _fieldLabel(f),
           const SizedBox(height: 7),
-          Container(
-            height: 54,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: BoxDecoration(
-              color: AppColors.fieldFill,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: _kFieldBorder, width: _kBorderWidth),
-            ),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                value: value,
-                isExpanded: true,
-                icon: const Icon(Icons.keyboard_arrow_down_rounded,
-                    color: AppColors.inkSoft),
-                style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.ink),
-                dropdownColor: AppColors.card,
-                items: (f.options ?? [])
-                    .map((o) => DropdownMenuItem(value: o, child: Text(o)))
-                    .toList(),
-                onChanged: (v) =>
-                    setState(() => _radios[f.key] = v ?? value ?? ''),
+          GestureDetector(
+            onTap: () => _pickOption(f),
+            child: Container(
+              height: 54,
+              padding: const EdgeInsets.only(left: 16, right: 14),
+              decoration: BoxDecoration(
+                color: AppColors.fieldFill,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: _active == f.key ? AppColors.brandRed : _kFieldBorder,
+                  width: _kBorderWidth,
+                ),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(value ?? 'Select',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.ink)),
+                  ),
+                  const Icon(Icons.keyboard_arrow_down_rounded,
+                      size: 22, color: AppColors.inkSoft),
+                ],
               ),
             ),
           ),
@@ -760,13 +767,106 @@ class _CreateOtherRequestScreenState extends State<CreateOtherRequestScreen> {
     );
   }
 
+  /// Bottom sheet with the field's options (months) in a 3-column grid.
+  Future<void> _pickOption(_FieldDef f) async {
+    FocusScope.of(context).unfocus();
+    final options = f.options ?? const <String>[];
+    final value = _radioValue(f);
+    setState(() => _active = f.key);
+    final picked = await showPremiumBottomSheet<String>(
+      context,
+      isScrollControlled: true,
+      builder: (ctx) => SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+            20, 12, 20, 20 + MediaQuery.paddingOf(ctx).bottom),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 18),
+                decoration: BoxDecoration(
+                  color: AppColors.line,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            Text(f.label,
+                style:
+                    const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 12),
+            for (var i = 0; i < options.length; i += 3)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    for (var k = i; k < i + 3; k++) ...[
+                      if (k > i) const SizedBox(width: 8),
+                      Expanded(
+                        child: k < options.length
+                            ? _optionTile(ctx, options[k], options[k] == value)
+                            : const SizedBox(),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    setState(() {
+      if (picked != null) _radios[f.key] = picked;
+      _active = null;
+    });
+  }
+
+  Widget _optionTile(BuildContext ctx, String option, bool selected) {
+    return Material(
+      color: selected ? AppColors.dangerSoft : AppColors.fieldFill,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => Navigator.pop(ctx, option),
+        child: Container(
+          height: 48,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: selected ? AppColors.brandRed : AppColors.line,
+              width: selected ? 1.6 : 1.3,
+            ),
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(option,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: selected ? AppColors.brandRed : AppColors.ink,
+                )),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _fieldLabel(_FieldDef f) => Row(
         children: [
-          Text(f.label,
-              style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                  color: AppColors.ink)),
+          Flexible(
+            child: Text(f.label,
+                style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    color: AppColors.ink)),
+          ),
           if (f.required)
             Text(' *',
                 style: TextStyle(
