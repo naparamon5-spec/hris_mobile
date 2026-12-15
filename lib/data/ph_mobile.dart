@@ -6,14 +6,26 @@ import 'package:flutter/services.dart';
 /// The 10 digits after +63, from anything typed or pasted: "0917 123 4567",
 /// "+63 917 123 4567" and "917-123-4567" all give "9171234567".
 String phMobileDigits(String input) {
-  final digits = input.replaceAll(RegExp(r'\D'), '');
-  final start = digits.indexOf('9');
-  if (start < 0) return '';
-  final local = digits.substring(start);
+  // Only a 0 / 63 in front of the 9 is dropped. Other digits stay visible (and
+  // are reported as wrong), so the field never looks like it ignores typing.
+  final local = input
+      .replaceAll(RegExp(r'\D'), '')
+      .replaceFirst(RegExp(r'^0*(?:63)?0*(?=9)'), '');
   return local.length > 10 ? local.substring(0, 10) : local;
 }
 
-bool isPhMobile(String input) => phMobileDigits(input).length == 10;
+bool isPhMobile(String input) =>
+    RegExp(r'^9\d{9}$').hasMatch(phMobileDigits(input));
+
+/// Shown right away when what is typed can't become a mobile number. A lone
+/// 0, 6 or 63 may still be the start of 09… / 639….
+String? phMobileError(String input) {
+  final d = phMobileDigits(input);
+  if (d.isEmpty || d.startsWith('9') || RegExp(r'^0*(?:6|63)?0*$').hasMatch(d)) {
+    return null;
+  }
+  return 'The number must start with 9';
+}
 
 /// "9171234567" -> "917-123-4567"; also works while only part is typed.
 String phMobileDashed(String input) {

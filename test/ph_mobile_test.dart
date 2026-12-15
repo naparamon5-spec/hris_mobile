@@ -37,8 +37,27 @@ void main() {
     await tester.enterText(target, '9171');
     expect(ctrl.text, '917-1');
     expect(ctrl.selection.baseOffset, 5); // cursor after the typed digit
-    await tester.enterText(target, '0');
-    expect(ctrl.text, '');
+    expect(find.text('Format: +63 917-123-4567'), findsOneWidget);
+
+    // Every digit typed shows up, whatever it starts with.
+    var typed = '';
+    await tester.enterText(target, '');
+    for (final (key, shown) in [
+      ('0', '0'), ('9', '9'), ('1', '91'), ('7', '917'), ('1', '917-1'), //
+    ]) {
+      typed = ctrl.text + key;
+      await tester.enterText(target, typed);
+      expect(ctrl.text, shown);
+    }
+    await tester.enterText(target, '1234');
+    await tester.pump();
+    expect(ctrl.text, '123-4');
+    expect(find.text('The number must start with 9'), findsOneWidget);
+
+    // Email comes before Contact Number, Relationship after it.
+    double y(String label) => tester.getTopLeft(find.textContaining(label)).dy;
+    expect(y('Email'), lessThan(y('Contact Number')));
+    expect(y('Relationship'), greaterThan(y('Contact Number')));
     expect(tester.takeException(), isNull);
   });
 }

@@ -100,10 +100,10 @@ const Map<String, List<_FieldDef>> _typeFields = {
         hint: 'Please specify i.e. lost, change of name, etc.'),
     _FieldDef('emergency_contact_name', 'Emergency Contact Name',
         required: true),
-    _FieldDef('relationship', 'Relationship with Employee', required: true),
+    _FieldDef('email', 'Email', keyboard: TextInputType.emailAddress),
     _FieldDef('contact_number', 'Contact Number',
         required: true, keyboard: TextInputType.phone),
-    _FieldDef('email', 'Email', keyboard: TextInputType.emailAddress),
+    _FieldDef('relationship', 'Relationship with Employee', required: true),
     _FieldDef('address', 'Address', required: true, kind: _FieldKind.multiline),
   ],
   'COE': [
@@ -653,6 +653,8 @@ class _CreateOtherRequestScreenState extends State<CreateOtherRequestScreen> {
             child: TextField(
               controller: _ctrl(f.key),
               keyboardType: f.keyboard,
+              // Rebuilds so the message below follows what is typed.
+              onChanged: isMobile ? (_) => setState(() {}) : null,
               inputFormatters: switch (f.key) {
                 'contact_number' => const [PhMobileFormatter()],
                 'loan_amount' => const [MoneyFormatter()],
@@ -668,6 +670,11 @@ class _CreateOtherRequestScreenState extends State<CreateOtherRequestScreen> {
                 // web; single-line fields use it as a placeholder.
                 hintText: f.kind == _FieldKind.multiline ? null : f.hint,
                 // Always shown, so only the 10 digits after +63 are typed.
+                helperText: isMobile ? 'Format: +63 917-123-4567' : null,
+                errorText:
+                    isMobile ? phMobileError(_ctrl(f.key).text) : null,
+                errorBorder: _border(AppColors.brandRed, _kBorderWidth),
+                focusedErrorBorder: _border(AppColors.brandRed, 1.8),
                 prefixIcon: isMobile
                     ? const Padding(
                         padding: EdgeInsets.only(left: 14, right: 8),
