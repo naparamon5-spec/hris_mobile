@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../data/app_session.dart';
 import '../data/hris_api.dart';
 import '../data/inbox_badges.dart';
 import '../theme/app_colors.dart';
@@ -68,7 +67,8 @@ class _RequestsScreenState extends State<RequestsScreen> {
                 label: 'Leave of Absence',
                 color: AppColors.inkSoft,
                 badge: InboxBadges.instance.decisionNew('loa'),
-                onTap: () => _goConsuming('loa',context, const LeaveOfAbsenceScreen()),
+                onTap: () =>
+                    _goConsuming('loa', context, const LeaveOfAbsenceScreen()),
               ),
               const SizedBox(height: 10),
               NavListTile(
@@ -76,7 +76,8 @@ class _RequestsScreenState extends State<RequestsScreen> {
                 label: 'Call Approval',
                 color: AppColors.inkSoft,
                 badge: InboxBadges.instance.decisionNew('call-approval'),
-                onTap: () => _goConsuming('call-approval',
+                onTap: () => _goConsuming(
+                  'call-approval',
                   context,
                   ApprovalListScreen(
                     title: 'Call Approval',
@@ -93,7 +94,8 @@ class _RequestsScreenState extends State<RequestsScreen> {
                 label: 'Manual Arrival/Departure',
                 color: AppColors.inkSoft,
                 badge: InboxBadges.instance.decisionNew('manual-ad'),
-                onTap: () => _goConsuming('manual-ad',
+                onTap: () => _goConsuming(
+                  'manual-ad',
                   context,
                   ApprovalListScreen(
                     title: 'Manual Arrival/Departure',
@@ -111,7 +113,8 @@ class _RequestsScreenState extends State<RequestsScreen> {
                 label: 'Overtime',
                 color: AppColors.inkSoft,
                 badge: InboxBadges.instance.decisionNew('overtime'),
-                onTap: () => _goConsuming('overtime',
+                onTap: () => _goConsuming(
+                  'overtime',
                   context,
                   ApprovalListScreen(
                     title: 'Overtime',
@@ -145,16 +148,14 @@ class _RequestsScreenState extends State<RequestsScreen> {
                   _go(context, const PayslipScreen());
                 },
               ),
-              // ---- Versatech only: additional request types ----
-              if (AppSession.instance.tenant?.id == 'versatech') ...[
-                const SizedBox(height: 10),
-                NavListTile(
-                  icon: Icons.post_add_rounded,
-                  label: 'Other Requests',
-                  color: AppColors.inkSoft,
-                  onTap: () => _go(context, const OtherRequestsScreen()),
-                ),
-              ],
+              // ---- Other Requests (COE/EPP/ID/...) — every company ----
+              const SizedBox(height: 10),
+              NavListTile(
+                icon: Icons.post_add_rounded,
+                label: 'Other Requests',
+                color: AppColors.inkSoft,
+                onTap: () => _go(context, const OtherRequestsScreen()),
+              ),
               // ---- Approvers only — shown when the signed-in user is a department
               // approver in vw_emp_list_with_approver (real data, not just role). ----
               FutureBuilder<ApprovalAccess>(
@@ -252,7 +253,10 @@ class _RequestsScreenState extends State<RequestsScreen> {
 
   /// Opens a request list and clears its status-change dot.
   Future<void> _goConsuming(
-      String requestType, BuildContext context, Widget screen) {
+    String requestType,
+    BuildContext context,
+    Widget screen,
+  ) {
     InboxBadges.instance.consumeDecisions(requestType);
     return _go(context, screen);
   }

@@ -10,19 +10,39 @@ const double _kBorderWidth = 1.6;
 
 /// One selectable Other-Request type (code + label), matching the web dropdown.
 class _OtherType {
-  const _OtherType(this.code, this.label);
+  const _OtherType(this.code, this.label, this.hint, this.icon);
   final String code;
   final String label;
+  final String hint;
+  final IconData icon;
 }
 
 const _otherTypes = <_OtherType>[
-  _OtherType('ID', 'ID'),
-  _OtherType('COE', 'Certificate of Employment'),
-  _OtherType('EPP', 'Employee Purchase Program'),
-  _OtherType('COL', 'Company Loan'),
-  _OtherType('BUP', 'Benefits Upgrade'),
-  _OtherType('ITR', 'Income Tax Return (ITR)'),
+  _OtherType('ID', 'Company ID', 'New or replacement ID',
+      Icons.badge_outlined),
+  _OtherType('COE', 'Certificate of Employment', 'With or without compensation',
+      Icons.description_outlined),
+  _OtherType('EPP', 'Employee Purchase Program', 'Buy items via cash or charge',
+      Icons.shopping_bag_outlined),
+  _OtherType('COL', 'Company Loan', '5 or 10 months terms',
+      Icons.payments_outlined),
+  _OtherType('BUP', 'Benefits Upgrade', 'Premium or Elite plan',
+      Icons.health_and_safety_outlined),
+  _OtherType('ITR', 'Income Tax Return (ITR)', 'Copy of your ITR',
+      Icons.receipt_long_outlined),
 ];
+
+/// Rounded icon tile for a request type (picker field + sheet options).
+Widget _typeIcon(IconData icon, {bool selected = false}) => Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        color: selected ? AppColors.brandRed : AppColors.dangerSoft,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Icon(icon,
+          size: 20, color: selected ? Colors.white : AppColors.brandRed),
+    );
 
 enum _FieldKind { text, multiline, radio, dropdown }
 
@@ -119,7 +139,8 @@ const Map<String, List<_FieldDef>> _typeFields = {
       options: ['5 Months', '10 Months'],
       defaultValue: '5 Months',
     ),
-    _FieldDef('loan_amount', 'Loan Amount', keyboard: TextInputType.number),
+    _FieldDef('loan_amount', 'Loan Amount',
+        required: true, keyboard: TextInputType.number),
   ],
   'BUP': [
     _FieldDef('month', 'Choose Month',
@@ -216,8 +237,9 @@ class _CreateOtherRequestScreenState extends State<CreateOtherRequestScreen> {
     final picked = await showPremiumBottomSheet<_OtherType>(
       context,
       isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+      builder: (ctx) => SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+            20, 12, 20, 20 + MediaQuery.paddingOf(ctx).bottom),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -257,7 +279,7 @@ class _CreateOtherRequestScreenState extends State<CreateOtherRequestScreen> {
         borderRadius: BorderRadius.circular(14),
         onTap: () => Navigator.pop(ctx, t),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
@@ -267,29 +289,30 @@ class _CreateOtherRequestScreenState extends State<CreateOtherRequestScreen> {
           ),
           child: Row(
             children: [
-              Container(
-                width: 44,
-                alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                decoration: BoxDecoration(
-                  color: selected ? AppColors.brandRed : AppColors.card,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.line),
-                ),
-                child: Text(t.code,
-                    style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w900,
-                        color: selected ? Colors.white : AppColors.inkSoft)),
-              ),
+              _typeIcon(t.icon, selected: selected),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(t.label,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: selected ? AppColors.brandRed : AppColors.ink,
-                    )),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(t.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: selected ? AppColors.brandRed : AppColors.ink,
+                        )),
+                    const SizedBox(height: 2),
+                    Text(t.hint,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.inkSoft)),
+                  ],
+                ),
               ),
               if (selected)
                 Icon(Icons.check_circle_rounded,
@@ -311,6 +334,17 @@ class _CreateOtherRequestScreenState extends State<CreateOtherRequestScreen> {
       if (empty) {
         showToast(context, 'Please provide "${f.label}".',
             isSuccess: false, title: 'Required Field');
+        return;
+      }
+    }
+
+    // Company Loan: the amount must be a number above 0 (same as the server).
+    if (_type.code == 'COL') {
+      final amount = double.tryParse(
+          _ctrl('loan_amount').text.trim().replaceAll(',', ''));
+      if (amount == null || !amount.isFinite || amount <= 0) {
+        showToast(context, 'Please enter a loan amount greater than 0.',
+            isSuccess: false, title: 'Loan Amount');
         return;
       }
     }
@@ -402,8 +436,8 @@ class _CreateOtherRequestScreenState extends State<CreateOtherRequestScreen> {
             GestureDetector(
               onTap: _pickType,
               child: Container(
-                height: 54,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                height: 58,
+                padding: const EdgeInsets.only(left: 10, right: 14),
                 decoration: BoxDecoration(
                   color: AppColors.fieldFill,
                   borderRadius: BorderRadius.circular(14),
@@ -415,24 +449,12 @@ class _CreateOtherRequestScreenState extends State<CreateOtherRequestScreen> {
                 ),
                 child: Row(
                   children: [
-                    Container(
-                      width: 44,
-                      alignment: Alignment.center,
-                      padding: const EdgeInsets.symmetric(vertical: 3),
-                      decoration: BoxDecoration(
-                        color: AppColors.card,
-                        borderRadius: BorderRadius.circular(7),
-                        border: Border.all(color: AppColors.line),
-                      ),
-                      child: Text(_type.code,
-                          style: const TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w900,
-                              color: AppColors.inkSoft)),
-                    ),
+                    _typeIcon(_type.icon),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(_type.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w600,

@@ -756,7 +756,6 @@ class _RecentItem {
 
 Future<List<_RecentItem>> _loadRecent() async {
   final items = <_RecentItem>[];
-  final isVersatech = AppSession.instance.tenant?.id == 'versatech';
 
   final futures = <Future>[
     HrisApi.instance
@@ -875,30 +874,29 @@ Future<List<_RecentItem>> _loadRecent() async {
           }
         })
         .catchError((_) {}),
-    if (isVersatech)
-      HrisApi.instance
-          .requestRecords('other')
-          .then((rows) {
-            for (final r in rows) {
-              final d = r.appliedDate ?? DateTime(2000);
-              items.add(
-                _RecentItem(
-                  type: 'other',
-                  app: r.requestType ?? 'REQ',
-                  no: r.no,
-                  date: r.dateApplied,
-                  detail: r.reason ?? 'Other Request',
-                  status: r.status,
-                  sortDate: d,
-                  targetScreen: OtherRequestsScreen(
-                    initialRecordId: r.id.toString(),
-                    initialRecordNo: r.no,
-                  ),
+    HrisApi.instance
+        .requestRecords('other')
+        .then((rows) {
+          for (final r in rows) {
+            final d = r.appliedDate ?? DateTime(2000);
+            items.add(
+              _RecentItem(
+                type: 'other',
+                app: r.requestType ?? 'REQ',
+                no: r.no,
+                date: r.dateApplied,
+                detail: r.reason ?? 'Other Request',
+                status: r.status,
+                sortDate: d,
+                targetScreen: OtherRequestsScreen(
+                  initialRecordId: r.id.toString(),
+                  initialRecordNo: r.no,
                 ),
-              );
-            }
-          })
-          .catchError((_) {}),
+              ),
+            );
+          }
+        })
+        .catchError((_) {}),
   ];
 
   await Future.wait(futures);
