@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../data/api_client.dart';
 import '../data/hris_api.dart';
+import '../data/money_input.dart';
+import '../data/ph_mobile.dart';
 import '../theme/app_colors.dart';
 import '../widgets/ui.dart';
 
@@ -140,7 +142,9 @@ const Map<String, List<_FieldDef>> _typeFields = {
       defaultValue: '5 Months',
     ),
     _FieldDef('loan_amount', 'Loan Amount',
-        required: true, keyboard: TextInputType.number),
+        required: true,
+        hint: '0.00',
+        keyboard: TextInputType.numberWithOptions(decimal: true)),
   ],
   'BUP': [
     _FieldDef('month', 'Choose Month',
@@ -342,6 +346,14 @@ class _CreateOtherRequestScreenState extends State<CreateOtherRequestScreen> {
       }
     }
 
+    // Company ID: the contact number must be a Philippine mobile number.
+    if (_type.code == 'ID' && !isPhMobile(_ctrl('contact_number').text)) {
+      showToast(context,
+          'Enter a Philippine mobile number: +63, then 10 digits starting with 9.',
+          isSuccess: false, title: 'Contact Number');
+      return;
+    }
+
     // Company Loan: the amount must be a number above 0 (same as the server).
     if (_type.code == 'COL') {
       final amount = double.tryParse(
@@ -398,6 +410,13 @@ class _CreateOtherRequestScreenState extends State<CreateOtherRequestScreen> {
       for (final f in _fields) {
         payload[f.key] =
             _isChoice(f) ? _radioValue(f) : _ctrl(f.key).text.trim();
+      }
+      if (_type.code == 'ID') {
+        payload['contact_number'] =
+            '+63${phMobileDigits(_ctrl('contact_number').text)}';
+      }
+      if (_type.code == 'COL') {
+        payload['loan_amount'] = moneyPlain(_ctrl('loan_amount').text);
       }
       if (_eppCash) payload['items'] = items;
       await HrisApi.instance.createRequest('other', payload);
@@ -613,6 +632,8 @@ class _CreateOtherRequestScreenState extends State<CreateOtherRequestScreen> {
   Widget _buildField(_FieldDef f) {
     if (f.kind == _FieldKind.radio) return _radioField(f);
     if (f.kind == _FieldKind.dropdown) return _dropdownField(f);
+    final isMobile = f.key == 'contact_number';
+    final isMoney = f.key == 'loan_amount';
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Column(
@@ -620,22 +641,50 @@ class _CreateOtherRequestScreenState extends State<CreateOtherRequestScreen> {
         children: [
           _fieldLabel(f),
           const SizedBox(height: 7),
-          TextField(
-            controller: _ctrl(f.key),
-            keyboardType: f.keyboard,
-            minLines: f.kind == _FieldKind.multiline ? 4 : 1,
-            maxLines: f.kind == _FieldKind.multiline ? 6 : 1,
-            textCapitalization: f.kind == _FieldKind.multiline
-                ? TextCapitalization.sentences
-                : TextCapitalization.words,
-            decoration: InputDecoration(
-              // Multiline (Reason) shows the hint as a caption below, like the
-              // web; single-line fields use it as a placeholder.
-              hintText: f.kind == _FieldKind.multiline ? null : f.hint,
-              filled: true,
-              fillColor: AppColors.fieldFill,
-              enabledBorder: _border(_kFieldBorder, _kBorderWidth),
-              focusedBorder: _border(AppColors.brandRed, 1.8),
+          Focus(
+            canRequestFocus: false,
+            skipTraversal: true,
+            // Leaving an amount finishes it: 10,000 -> 10,000.00.
+            onFocusChange: (has) {
+              if (!has && isMoney) {
+                _ctrl(f.key).text = moneyFixed(_ctrl(f.key).text);
+              }
+            },
+            child: TextField(
+              controller: _ctrl(f.key),
+              keyboardType: f.keyboard,
+              inputFormatters: switch (f.key) {
+                'contact_number' => const [PhMobileFormatter()],
+                'loan_amount' => const [MoneyFormatter()],
+                _ => null,
+              },
+              minLines: f.kind == _FieldKind.multiline ? 4 : 1,
+              maxLines: f.kind == _FieldKind.multiline ? 6 : 1,
+              textCapitalization: f.kind == _FieldKind.multiline
+                  ? TextCapitalization.sentences
+                  : TextCapitalization.words,
+              decoration: InputDecoration(
+                // Multiline (Reason) shows the hint as a caption below, like the
+                // web; single-line fields use it as a placeholder.
+                hintText: f.kind == _FieldKind.multiline ? null : f.hint,
+                // Always shown, so only the 10 digits after +63 are typed.
+                prefixIcon: isMobile
+                    ? const Padding(
+                        padding: EdgeInsets.only(left: 14, right: 8),
+                        child: Text('+63',
+                            style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.inkSoft)),
+                      )
+                    : null,
+                prefixIconConstraints:
+                    isMobile ? const BoxConstraints() : null,
+                filled: true,
+                fillColor: AppColors.fieldFill,
+                enabledBorder: _border(_kFieldBorder, _kBorderWidth),
+                focusedBorder: _border(AppColors.brandRed, 1.8),
+              ),
             ),
           ),
           if (f.hint != null && f.kind == _FieldKind.multiline)
