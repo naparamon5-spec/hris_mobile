@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import 'payday_text.dart';
+import 'time_ago.dart';
 
 /// UI models for the HRIS app. Each has a `fromJson` factory that maps the
 /// backend response (see hris-server `data/seed.js`) into the shape the screens
@@ -285,6 +286,7 @@ class AppNotification {
     required this.title,
     required this.body,
     required this.time,
+    this.createdAt,
     required this.icon,
     required this.color,
     this.unread = false,
@@ -297,6 +299,12 @@ class AppNotification {
   final String title;
   final String body;
   final String time;
+
+  /// When it was sent. Null from an older server, which only sends [time].
+  final DateTime? createdAt;
+
+  /// Worked out from [createdAt] each time, so it keeps counting on screen.
+  String get timeLabel => createdAt == null ? time : timeAgo(createdAt!);
   final IconData icon;
   final Color color;
   final bool unread;
@@ -316,6 +324,7 @@ class AppNotification {
       title: title,
       body: body,
       time: (j['time'] ?? '') as String,
+      createdAt: DateTime.tryParse('${j['created_at'] ?? ''}'),
       icon: iconFromToken(j['icon'] as String?),
       color: AppColors.defaultBrand,
       unread: (j['unread'] ?? false) as bool,
@@ -330,6 +339,7 @@ class AppNotification {
     title: title,
     body: body,
     time: time,
+        createdAt: createdAt,
     icon: icon,
     color: color,
     unread: unread ?? this.unread,

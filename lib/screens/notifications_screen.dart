@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../data/api_client.dart';
@@ -20,11 +22,22 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   bool _loading = true;
   String? _error;
   int _selectedTab = 0; // 0: All, 1: Unread
+  Timer? _tick;
 
   @override
   void initState() {
     super.initState();
     _load();
+    // Keeps "Just now" -> "1m ago" -> "2m ago" moving while the screen is open.
+    _tick = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -377,7 +390,7 @@ class _NotificationCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  item.time,
+                  item.timeLabel,
                   style: const TextStyle(
                     color: AppColors.inkFaint,
                     fontSize: 11.5,
