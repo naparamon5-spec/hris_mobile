@@ -161,7 +161,7 @@ class _EmptyNote extends StatelessWidget {
         SizedBox(width: 8),
         Expanded(
           child: Text(
-            'Balances appear once your requests are approved.',
+            'Your balance updates after your approved leave is posted.',
             style: TextStyle(
               fontSize: 12.5,
               color: AppColors.inkFaint,
