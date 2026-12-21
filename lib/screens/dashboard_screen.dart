@@ -9,6 +9,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../widgets/async_view.dart';
 import '../widgets/ui.dart';
+import 'directory_screen.dart';
 import 'notifications_screen.dart';
 import 'leave_hours_screen.dart';
 import 'whos_out_screen.dart';
@@ -129,6 +130,16 @@ class _TopBar extends StatelessWidget {
             ],
           ),
         ),
+        const SizedBox(width: 10),
+        _circleIcon(
+          context,
+          icon: Icons.groups_outlined,
+          tooltip: 'My Community',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const DirectoryScreen()),
+          ),
+        ),
+        const SizedBox(width: 8),
         ListenableBuilder(
           listenable: InboxBadges.instance,
           builder: (context, _) => _circleIcon(
@@ -155,35 +166,38 @@ class _TopBar extends StatelessWidget {
     bool badge = false,
     VoidCallback? onTap,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.line, width: 1),
-        ),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Icon(icon, color: AppColors.ink, size: 21),
-            if (badge)
-              Positioned(
-                top: 10,
-                right: 10,
-                child: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: AppColors.brandRed,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.card, width: 1.5),
+    return Tooltip(
+      message: tooltip,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.line, width: 1),
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Icon(icon, color: AppColors.ink, size: 21),
+              if (badge)
+                Positioned(
+                  top: 10,
+                  right: 10,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: AppColors.brandRed,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.card, width: 1.5),
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

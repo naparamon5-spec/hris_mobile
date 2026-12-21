@@ -698,6 +698,8 @@ Future<void> showToast(
   };
   return showPremiumBottomSheet<void>(
     context,
+    // As tall as the message needs, on small phones too.
+    isScrollControlled: true,
     builder: (ctx) => _ResultModal(
       title: title ?? defaults[resolved]!,
       message: message,
@@ -733,7 +735,7 @@ class _ResultModal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.only(
         left: 24,
         right: 24,

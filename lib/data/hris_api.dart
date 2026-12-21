@@ -1301,8 +1301,24 @@ class HrisApi {
       q.add('department=${Uri.encodeQueryComponent(department)}');
     }
     final path = '/auth/directory${q.isEmpty ? '' : '?${q.join('&')}'}';
-    return _dataList(await _api.get(path)).map(Employee.fromJson).toList();
+    return Employee.onePerPerson(
+      _dataList(await _api.get(path)).map(Employee.fromJson).toList(),
+    );
   }
+
+  Future<ColleagueProfile> colleague(String id) async =>
+      ColleagueProfile.fromJson(
+        _asMap(
+          _asMap(
+            await _api.get('/auth/directory/${Uri.encodeComponent(id)}'),
+          )['data'],
+        ),
+      );
+
+  /// The office phone directory. Throws when the server isn't connected to it.
+  Future<List<OfficePhone>> officePhones() async => _dataList(
+    await _api.get('/auth/directory/locals'),
+  ).map(OfficePhone.fromJson).toList();
 
   Future<List<Employee>> whosOut() async => _dataList(
     await _api.get('/auth/directory/whos-out'),

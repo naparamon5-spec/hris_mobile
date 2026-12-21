@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../screens/approval_list_screen.dart';
 import '../../screens/approvals_center_screen.dart';
+import '../../screens/appraisals_screen.dart';
 import '../../screens/leave_of_absence_screen.dart';
 import '../../screens/other_requests_screen.dart';
 import '../../screens/payslip_screen.dart';
@@ -159,6 +160,11 @@ Widget? screenForNotification({
 
   if (resolvedKind == 'payslip' || resolvedKind == 'payday') {
     return const PayslipScreen();
+  }
+
+  // Before the request types: an appraisal's text can mention any of them.
+  if (resolvedKind == 'appraisal') {
+    return const AppraisalsScreen();
   }
 
   if (resolvedKind == 'timesheet') {

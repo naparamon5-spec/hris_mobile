@@ -10,10 +10,19 @@ import 'error_report.dart';
 /// Thrown for any failed API call. [statusCode] is 0 for network/timeout
 /// failures (no HTTP response). [message] is safe to show to the user.
 class ApiException implements Exception {
-  ApiException(this.message, {this.statusCode = 0});
+  ApiException(this.message, {this.statusCode = 0, this.details = const {}});
 
   final String message;
   final int statusCode;
+
+  /// The whole error body, for answers that carry more than a message (issuing
+  /// a memo can answer with `errors` or `warnings`).
+  final Map<String, dynamic> details;
+
+  /// One of the lists in [details], as text.
+  List<String> list(String key) => details[key] is List
+      ? [for (final v in details[key] as List) '$v']
+      : const [];
 
   @override
   String toString() => 'ApiException($statusCode): $message';
@@ -121,6 +130,7 @@ class ApiClient {
     throw ApiException(
       _messageFrom(body) ?? 'Request failed (${res.statusCode}).',
       statusCode: res.statusCode,
+      details: body is Map ? body.cast<String, dynamic>() : const {},
     );
   }
 

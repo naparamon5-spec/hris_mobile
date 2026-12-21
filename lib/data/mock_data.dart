@@ -63,8 +63,42 @@ class Employee {
     required this.department,
     required this.status,
     this.color = AppColors.defaultBrand,
+    this.photo = '',
+    this.departments = const {},
   });
 
+  /// One entry per person: the server sends a row for each position held.
+  static List<Employee> onePerPerson(List<Employee> rows) {
+    final people = <String, List<Employee>>{};
+    for (final (i, e) in rows.indexed) {
+      final id = e.id ?? '';
+      people.putIfAbsent(id.isEmpty ? 'row $i' : id, () => []).add(e);
+    }
+    String join(Iterable<String> parts) =>
+        parts.where((s) => s.isNotEmpty).toSet().join(' / ');
+    return [
+      for (final p in people.values)
+        Employee(
+          id: p.first.id,
+          name: p.first.name,
+          role: join(p.map((e) => e.role)),
+          department: join(p.map((e) => e.department)),
+          status: p.first.status,
+          color: p.first.color,
+          photo: p.map((e) => e.photo).firstWhere(
+            (u) => u.isNotEmpty,
+            orElse: () => '',
+          ),
+          departments: {for (final e in p) e.department}..remove(''),
+        ),
+    ];
+  }
+
+  /// Every department, for filtering. Filled by [onePerPerson].
+  final Set<String> departments;
+
+  /// Photo address, or empty.
+  final String photo;
   final String? id;
   final String name;
   final String role;
@@ -78,7 +112,36 @@ class Employee {
     role: (j['role'] ?? '') as String,
     department: (j['department'] ?? '') as String,
     status: (j['status'] ?? 'Active') as String,
+    photo: (j['photo'] ?? '') as String,
   );
+}
+
+/// A colleague's contact details (GET /auth/directory/:id).
+class ColleagueProfile {
+  ColleagueProfile.fromJson(Map<String, dynamic> j)
+    : fullName = '${j['full_name'] ?? j['name'] ?? ''}',
+      nickname = '${j['nickname'] ?? ''}',
+      mobile = '${j['mobile'] ?? ''}',
+      telephone = '${j['telephone'] ?? ''}',
+      email = '${j['email'] ?? ''}',
+      featured = [for (final u in (j['featured'] as List? ?? [])) '$u'];
+
+  final String fullName, nickname, mobile, telephone, email;
+  final List<String> featured;
+}
+
+/// One line of the office phone directory.
+class OfficePhone {
+  OfficePhone.fromJson(Map<String, dynamic> j)
+    : name = '${j['name'] ?? ''}',
+      alias = '${j['alias'] ?? ''}',
+      position = '${j['position'] ?? ''}',
+      location = '${j['location'] ?? ''}',
+      local = '${j['local'] ?? ''}',
+      telephone = '${j['telephone'] ?? ''}',
+      viber = '${j['viber'] ?? ''}';
+
+  final String name, alias, position, location, local, telephone, viber;
 }
 
 class LeaveRequest {

@@ -13,9 +13,11 @@ class InboxBadges extends ChangeNotifier {
 
   static const payslipKinds = {'payslip', 'payday'};
   static const timesheetKinds = {'timesheet'};
+  static const appraisalKinds = {'appraisal'};
 
   int unread = 0;
   bool payslipNew = false;
+  bool appraisalNew = false;
   bool timesheetNew = false;
 
   /// Request types ('loa' | 'call-approval' | 'manual-ad' | 'overtime') with
@@ -24,7 +26,10 @@ class InboxBadges extends ChangeNotifier {
 
   bool get hasUnread => unread > 0;
   bool get requestsNew =>
-      payslipNew || timesheetNew || decisionTypes.isNotEmpty;
+      payslipNew ||
+      timesheetNew ||
+      appraisalNew ||
+      decisionTypes.isNotEmpty;
 
   bool decisionNew(String requestType) => decisionTypes.contains(requestType);
 
@@ -37,6 +42,7 @@ class InboxBadges extends ChangeNotifier {
       _unreadItems = res.items.where((n) => n.unread).toList();
       payslipNew = _unreadItems.any((n) => payslipKinds.contains(n.kind));
       timesheetNew = _unreadItems.any((n) => timesheetKinds.contains(n.kind));
+      appraisalNew = _unreadItems.any((n) => appraisalKinds.contains(n.kind));
       decisionTypes = _unreadItems
           .where(_isDecision)
           .map((n) => inferRequestType(n.requestType, n.title, n.body))
@@ -89,6 +95,7 @@ class InboxBadges extends ChangeNotifier {
   void clear() {
     unread = 0;
     payslipNew = false;
+    appraisalNew = false;
     timesheetNew = false;
     decisionTypes = const {};
     _unreadItems = const [];

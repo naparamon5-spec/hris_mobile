@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../data/hris_api.dart';
 import '../data/inbox_badges.dart';
+import '../data/modules.dart';
 import '../theme/app_colors.dart';
 import '../widgets/ui.dart';
 import 'approval_list_screen.dart';
+import 'appraisal_cycles_screen.dart';
+import 'appraisals_screen.dart';
 import 'approvals_center_screen.dart';
 import 'leave_hours_screen.dart';
 import 'leave_of_absence_screen.dart';
+import 'memos_screen.dart';
 import 'other_requests_screen.dart';
 import 'payslip_screen.dart';
 import 'timesheet_screen.dart';
@@ -26,7 +30,11 @@ class _RequestsScreenState extends State<RequestsScreen> {
   Key _accessKey = UniqueKey();
   void _refreshAccess() => setState(() => _accessKey = UniqueKey());
 
+  // Appraisals and memos are switched on per company by the server.
+  Future<ModuleAccess> _modules = ModuleAccess.load();
+
   Future<void> _handleRefresh() async {
+    setState(() => _modules = ModuleAccess.load());
     await InboxBadges.instance.refresh();
     if (mounted) _refreshAccess();
   }
@@ -156,6 +164,27 @@ class _RequestsScreenState extends State<RequestsScreen> {
                 color: AppColors.inkSoft,
                 onTap: () => _go(context, const OtherRequestsScreen()),
               ),
+              // ---- Appraisals — only companies that have them switched on ----
+              FutureBuilder<ModuleAccess>(
+                future: _modules,
+                builder: (context, snap) => !(snap.data?.appraisals ?? false)
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: NavListTile(
+                          icon: Icons.workspace_premium_rounded,
+                          label: 'Appraisals',
+                          color: AppColors.inkSoft,
+                          badge: InboxBadges.instance.appraisalNew,
+                          onTap: () {
+                            InboxBadges.instance.consumeKinds(
+                              InboxBadges.appraisalKinds,
+                            );
+                            _go(context, const AppraisalsScreen());
+                          },
+                        ),
+                      ),
+              ),
               // ---- Approvers only — shown when the signed-in user is a department
               // approver in vw_emp_list_with_approver (real data, not just role). ----
               FutureBuilder<ApprovalAccess>(
@@ -241,12 +270,44 @@ class _RequestsScreenState extends State<RequestsScreen> {
                   );
                 },
               ),
+              FutureBuilder<ModuleAccess>(
+                future: _modules,
+                builder: (context, snap) =>
+                    _hrTiles(context, snap.data ?? const ModuleAccess()),
+              ),
             ],
           ),
         ),
       ),
     );
   }
+
+  Widget _hrTiles(BuildContext context, ModuleAccess access) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      if (access.managesAppraisals || access.managesMemos) ...[
+        const SizedBox(height: 22),
+        const SmallCapsHeader('Human Resources'),
+        if (access.managesAppraisals)
+          NavListTile(
+            icon: Icons.fact_check_outlined,
+            label: 'Manage appraisals',
+            color: AppColors.inkSoft,
+            onTap: () => _go(context, const AppraisalCyclesScreen()),
+          ),
+        if (access.managesAppraisals && access.managesMemos)
+          const SizedBox(height: 10),
+        if (access.managesMemos)
+          NavListTile(
+            icon: Icons.description_rounded,
+            label: 'Memos',
+            color: AppColors.inkSoft,
+            onTap: () =>
+                _go(context, MemosScreen(minReplyDays: access.minReplyDays)),
+          ),
+      ],
+    ],
+  );
 
   Future<void> _go(BuildContext context, Widget screen) =>
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
